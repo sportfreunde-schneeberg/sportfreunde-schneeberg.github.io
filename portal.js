@@ -788,7 +788,8 @@ function seiteSchluessel(s){
     if(sl.length){ add(s, el("h2", null, "Schlösser – welche Tür braucht welchen Schlüssel"));
       var t2 = el("table", "tabelle"), k2 = el("tr"); ["Standort", "Tür", "Schlüssel", "Lagerort"].forEach(function(h){ add(k2, el("th", null, h)); }); add(t2, add(el("thead"), k2));
       var tb2 = el("tbody"); sl.forEach(function(x){ var tr = el("tr"), td = el("td"), pk = el("span", "punkt"); pk.style.background = /^#?[0-9a-f]{6}$/i.test(farben[x.typ] || "") ? (farben[x.typ][0] === "#" ? "" : "#") + farben[x.typ] : "transparent";
-        add(td, pk, x.typ); add(tr, el("td", null, x.standort), el("td", null, x.tuer), td, el("td", null, x.ort)); add(tb2, tr); }); add(t2, tb2); add(s, add(el("div", "scroll"), t2)); }
+        add(td, pk, x.typ); var tuer = el("td", null, x.tuer); if(x.bem){ var bm = el("small", null, x.bem); bm.style.display = "block"; bm.style.color = "var(--muted)"; add(tuer, bm); }
+        add(tr, el("td", null, x.standort), tuer, td, el("td", null, x.ort)); add(tb2, tr); }); add(t2, tb2); add(s, add(el("div", "scroll"), t2)); }
   }).catch(function(e){ fehlerZeigen(fehlerText(e)); });
 }
 
