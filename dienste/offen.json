@@ -1,5 +1,5 @@
 {
- "stand": "2026-11-25T11:35+01:00",
+ "stand": "2026-11-30T08:09+01:00",
  "veranstaltungen": [
   {
    "name": "Weihnachtsfeier 2026",
@@ -30,6 +30,21 @@
       "WF26-06",
       "WF26-07",
       "WF26-08"
+     ]
+    },
+    {
+     "bereich": "Vorbereitung",
+     "datum": "2026-12-19",
+     "von": "09:00",
+     "bis": "12:00",
+     "hinweis": "",
+     "plaetze": 5,
+     "ids": [
+      "WF26-21",
+      "WF26-22",
+      "WF26-23",
+      "WF26-24",
+      "WF26-25"
      ]
     },
     {
