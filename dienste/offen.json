@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-01T12:45+01:00",
+ "stand": "2026-12-01T13:31+01:00",
  "veranstaltungen": [
   {
    "name": "Weihnachtsfeier 2026",
@@ -30,31 +30,6 @@
       "WF26-06",
       "WF26-07",
       "WF26-08"
-     ]
-    },
-    {
-     "bereich": "Vorbereitung",
-     "datum": "2026-12-19",
-     "von": "09:00",
-     "bis": "12:00",
-     "hinweis": "",
-     "plaetze": 5,
-     "ids": [
-      "WF26-24",
-      "WF26-25"
-     ]
-    },
-    {
-     "bereich": "Essensstand",
-     "datum": "2026-12-19",
-     "von": "14:00",
-     "bis": "",
-     "hinweis": "",
-     "plaetze": 6,
-     "ids": [
-      "WF26-14",
-      "WF26-15",
-      "WF26-16"
      ]
     },
     {
