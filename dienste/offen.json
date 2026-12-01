@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-01T13:31+01:00",
+ "stand": "2026-12-01T13:51+01:00",
  "veranstaltungen": [
   {
    "name": "Weihnachtsfeier 2026",
@@ -30,6 +30,21 @@
       "WF26-06",
       "WF26-07",
       "WF26-08"
+     ]
+    },
+    {
+     "bereich": "Essensstand",
+     "datum": "2026-12-19",
+     "von": "14:00",
+     "bis": "",
+     "hinweis": "",
+     "plaetze": 11,
+     "ids": [
+      "WF26-26",
+      "WF26-27",
+      "WF26-28",
+      "WF26-29",
+      "WF26-30"
      ]
     },
     {
