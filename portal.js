@@ -1680,9 +1680,9 @@ var VaTest = {
         for(var i = 1; i <= 6; i++) VaTest.tombola.push([i, i === 1 ? "Gutschein" : "", i < 4 ? "Firma " + String.fromCharCode(64 + i) : "", "", "", "", i === 1 ? "AB" : "", i === 1 ? "Ja" : "offen", "", i === 1 ? 25 : "", ""]); }
       return Promise.resolve({name: "Tombola", werte: JSON.parse(JSON.stringify(VaTest.tombola))}); }
     if(it && /weihnacht/i.test(it.name)){ if(!VaTest.dienste){ var j0 = new Date().getFullYear(), tag = datumZuSerie(new Date(j0, 11, 19));
-        VaTest.dienste = [["Dienstplan Weihnachtsfeier (Beispieldaten)"], ["Veranstaltung", "Weihnachtsfeier " + j0, "Datum", tag, "Beginn", "14:00", "Öffentlich buchbar", "Ja"], ["Hinweis"], ["ID", "Bereich", "Datum", "Von", "Bis", "Platz", "Name", "E-Mail", "Telefon", "Quelle", "Eingetragen am", "Bemerkung"]];
+        VaTest.dienste = [["Dienstplan Weihnachtsfeier (Beispieldaten)"], ["Veranstaltung", "Weihnachtsfeier " + j0, "Datum", tag, "Beginn", "14:00", "Öffentlich buchbar", "Ja"], ["Hinweis"], ["ID", "Bereich", "Datum", "Von", "Bis", "Platz", "Name", "E-Mail", "Telefon", "Quelle", "Eingetragen am", "Bemerkung", "Verantwortlich"]];
         [["Aufbau", tag - 1, "", 2], ["Getränkestand", tag, "14:00", 2], ["Essensstand", tag, "14:00", 3], ["Abbau", tag + 1, "", 2]].forEach(function(x){ for(var p = 1; p <= x[3]; p++){ var n = VaTest.dienste.length - 3;
-          VaTest.dienste.push(["T-" + (n < 10 ? "0" : "") + n, x[0], x[1], x[2], "", p, x[0] === "Getränkestand" && p === 1 ? "Person A" : (x[0] === "Essensstand" && p < 3 ? "Person " + (p === 1 ? "B" : "C") : ""), "", "", x[0] === "Getränkestand" && p === 1 ? "intern" : (x[0] === "Essensstand" && p < 3 ? "Formular" : ""), x[0] === "Essensstand" && p < 3 ? datumZuSerie(new Date()) + 0.4 : "", p === 1 && !x[2] ? "Zeit Vorschlag" : ""]); } }); }
+          VaTest.dienste.push(["T-" + (n < 10 ? "0" : "") + n, x[0], x[1], x[2], "", p, x[0] === "Getränkestand" && p === 1 ? "Person A" : (x[0] === "Essensstand" && p < 3 ? "Person " + (p === 1 ? "B" : "C") : ""), "", "", x[0] === "Getränkestand" && p === 1 ? "intern" : (x[0] === "Essensstand" && p < 3 ? "Formular" : ""), x[0] === "Essensstand" && p < 3 ? datumZuSerie(new Date()) + 0.4 : "", p === 1 && !x[2] ? "Zeit Vorschlag" : "", x[0] === "Getränkestand" ? "Person D" : (x[0] === "Essensstand" ? "Person E" : "?")]); } }); }
       return Promise.resolve({name: "Dienste", werte: JSON.parse(JSON.stringify(VaTest.dienste))}); }
     return Promise.resolve({name: "Dienstplan", werte: [["Dienstplan (Beispieldaten)", "", ""], ["Zeit", "Theke", "Kasse"], ["14–16 Uhr", "Person A", "Person B"], ["16–18 Uhr", "Person C", "Person D"]]}); },
   schreiben: function(id, blatt, adresse, werte){ window.__tombola = (window.__tombola || []).concat([{blatt: blatt, adresse: adresse, werte: werte}]); return Test.schreibenIn(blatt === "Dienste" ? VaTest.dienste : VaTest.tombola, blatt, adresse, werte); },
@@ -2126,10 +2126,10 @@ function tombolaEditor(d, b){
 }
 /* Buchbarer Dienstplan (Vorlage Tools/make_dienstplan.py): erstes Blatt „Dienste“, Kopfdaten in Zeile 2
    (B2 Veranstaltung, D2 Datum, F2 Beginn, H2 „Öffentlich buchbar“ Ja/Nein), Tabelle ab Zeile 4:
-   ID, Bereich, Datum, Von, Bis, Platz, Name, E-Mail, Telefon, Quelle, Eingetragen am, Bemerkung – je Platz eine Zeile.
+   ID, Bereich, Datum, Von, Bis, Platz, Name, E-Mail, Telefon, Quelle, Eingetragen am, Bemerkung, Verantwortlich (M, optional) – je Platz eine Zeile.
    Intern zuweisen schreibt G–K (Quelle „intern“), Freigeben leert G–K. Vorher wird frisch gelesen, ob die ID noch in der Zeile steht
    und der Platz nicht inzwischen über das Formular gebucht wurde. Freie Plätze erscheinen (ohne Namen) auf der öffentlichen Seite /dienste/. */
-var DP_SP = ["id", "bereich", "datum", "von", "bis", "platz", "name", "mail", "tel", "quelle", "am", "bem"];
+var DP_SP = ["id", "bereich", "datum", "von", "bis", "platz", "name", "mail", "tel", "quelle", "am", "bem", "verantw"];
 var WT = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
 function dienstListe(w){ var k = (w[3] || []).map(function(x){ return txt(x).toLowerCase(); }); return k[0] === "id" && k[1] === "bereich" && k[6] === "name"; }
 function dienstZeilen(w){ var out = []; for(var z = 5; z <= w.length; z++){ var id = txt(zelle(w, z, 0)); if(!id) continue;
@@ -2169,6 +2169,8 @@ function dienstEditor(d, b){
       if(g !== gruppe){ gruppe = g; var alle = zeilen.filter(function(x){ return txt(x.bereich) + "|" + x.datum === g; }), voll = alle.filter(function(x){ return txt(x.name); }).length;
         var gr = el("tr", "gr"), gt = el("td"); gt.colSpan = 4;
         add(gt, el("b", null, txt(z.bereich)), " · " + tagText(z.datum) + " · " + dienstZeit(z) + " ", el("span", "chip" + (voll === alle.length ? " ok" : ""), voll + "/" + alle.length + " besetzt"));
+        var ver = alle.map(function(x){ return txt(x.verantw); }).filter(Boolean)[0];
+        if(ver) add(gt, el("small", null, "Verantwortlich: " + ver));
         if(txt(alle[0].bem)) add(gt, el("small", null, txt(alle[0].bem)));
         add(tb, add(gr, gt)); }
       var tr = el("tr", txt(z.name) ? null : "frei"), wer = el("td");
@@ -2193,7 +2195,7 @@ function dienstEditor(d, b){
     var ok = el("button", "btn primary", "Speichern"); ok.type = "submit";
     var frei = txt(z.name) ? btn("gefahr", "Buchung löschen", function(){ if(!confirm("Buchung löschen und Platz wieder freigeben?\n" + txt(z.name) + " wird ausgetragen. Eine Mail geht dabei nicht raus.")) return; frei.disabled = true;
       speichern(z, ["", "", "", "", ""]).then(function(){ dl.close(); dl.remove(); }).catch(function(){ frei.disabled = false; }); }) : null;
-    add(f, el("h2", null, txt(z.bereich) + " · Platz " + txt(z.platz)), el("p", "lead", tagText(z.datum) + " · " + dienstZeit(z) + (txt(z.bem) ? " · " + txt(z.bem) : "")),
+    add(f, el("h2", null, txt(z.bereich) + " · Platz " + txt(z.platz)), el("p", "lead", tagText(z.datum) + " · " + dienstZeit(z) + (txt(z.verantw) ? " · Verantwortlich: " + txt(z.verantw) : "") + (txt(z.bem) ? " · " + txt(z.bem) : "")),
       add(el("div", "formular"), feld("Name", e.name, "w2"), feld("E-Mail", e.mail), feld("Telefon", e.tel)),
       add(el("div", "reihe"), ok, frei, btn("", "Abbrechen", function(){ dl.close(); dl.remove(); })));
     add(dl, f); document.body.appendChild(dl); dl.showModal(); e.name.focus();
