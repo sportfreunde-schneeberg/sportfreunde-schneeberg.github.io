@@ -427,7 +427,7 @@ function seiteReinigung(s){
     });
 
     /* Darstellung „Gruppiert mit Matrix“ wie Schlüssel und Inventar: nach Jahr gruppiert, Antippen lädt den Monat ins Formular oben. */
-    /* Bezahlt: Konten mit Recht „reinigung“ tippen auf „offen“ → K = „Ja“ (Zahlweg seit Mai 2026: Frank→Joel).
+    /* Bezahlt: Konten mit Recht „reinigung“ tippen auf „offen“ → K = „Ja“ (Zahlweg seit Mai 2026, ein Schritt).
        Ein „✓“, das nur aus K kommt, lässt sich wieder auf offen setzen (K leeren). Alte Monate mit I und J = Ja bleiben unberührt.
        Vor dem Schreiben wird frisch gelesen, ob in der Zeile noch derselbe Monat steht. */
     function bezahltChip(r, ok){
@@ -438,7 +438,7 @@ function seiteReinigung(s){
       b.addEventListener("click", function(ev){ ev.stopPropagation();
         if(!TEST && !SCHREIBEN_FREI){ zeigeToast("Eintragen ist im Portal noch gesperrt."); return; }
         var text = r.monat + " " + r.jahr + " (" + euro(r.gesamt) + ")";
-        if(!confirm(ok ? text + " wieder auf „offen“ setzen?" : text + " als bezahlt markieren?\n\nIn der Excel wird „Frank→Joel bezahlt“ (Spalte K) auf „Ja“ gesetzt.")) return;
+        if(!confirm(ok ? text + " wieder auf „offen“ setzen?" : text + " als bezahlt markieren?\n\nIn der Excel wird Spalte K (bezahlt, Zahlweg seit Mai 2026) auf „Ja“ gesetzt.")) return;
         b.disabled = true;
         frisch(BLATT.reinigung).then(function(w2){
           if(zahl(zelle(w2, r.zeile, 0)) !== r.jahr || txt(zelle(w2, r.zeile, 1)) !== r.monat) throw new Error("Die Excel wurde inzwischen geändert. Bitte die Seite neu laden.");
