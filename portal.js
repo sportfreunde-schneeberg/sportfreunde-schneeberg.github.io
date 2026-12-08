@@ -125,6 +125,8 @@ var RECHTE = {
   schluessel: ["d7b9f3a32c445ded96bf3bcb146aeb0827ee68db2ca7cc12e34dd180f6e8ac75", "455bdf6f964ab3b74b48e2134d5b643d8a987537d691396adb6a06c5425b7477"],
   /* Ausleihliste: Buchungen ändern (Preis, Rabatt, Bezahlt). Neue Buchungen darf jedes angemeldete Konto anlegen („alle“). */
   ausleihe: ["d7b9f3a32c445ded96bf3bcb146aeb0827ee68db2ca7cc12e34dd180f6e8ac75", "1a1d5a3a4adf1b902e439a4a23bdef540a078c8753c9d5e0bb3700a8df36deac", "e85805a99f776e186fdb53a2ef75f91c45025575db019ad4ff3b52ed4d33df06"],
+  /* Kabinenreinigung: Monat als bezahlt markieren (Spalte K). Stunden und Beträge eintragen bleibt bei „verwaltung“. */
+  reinigung: ["d7b9f3a32c445ded96bf3bcb146aeb0827ee68db2ca7cc12e34dd180f6e8ac75", "455bdf6f964ab3b74b48e2134d5b643d8a987537d691396adb6a06c5425b7477", "6f74b2051a1533cfc877eca4c38bbff159da02db482e6c6f1ea6f544c4cbd865"],
   teamwear: ["b9653028cf8b498aa3747d9fa3f8e64e50073f7de9fa4b5b8d36f642ef9256bc", "d7b9f3a32c445ded96bf3bcb146aeb0827ee68db2ca7cc12e34dd180f6e8ac75"]
 };
 /* Wer bei einer neuen Ausleihbuchung eine Mail bekommt (gleiche Hash-Form wie RECHTE).
@@ -146,7 +148,7 @@ function kontoSetzen(acc){
 }
 function darf(bereich){
   if(bereich === "alle") return TEST || !!konto;
-  if(TEST){ var rolle = (/[?&]rolle=([a-z]+)/.exec(location.search) || [])[1] || "verwaltung"; return rolle === bereich || (rolle === "verwaltung" && (bereich === "schluessel" || bereich === "ausleihe")); }
+  if(TEST){ var rolle = (/[?&]rolle=([a-z]+)/.exec(location.search) || [])[1] || "verwaltung"; return rolle === bereich || (rolle === "verwaltung" && (bereich === "schluessel" || bereich === "ausleihe" || bereich === "reinigung")); }
   return !!konto && !!kontoHash && (RECHTE[bereich] || []).indexOf(kontoHash) > -1;
 }
 function nurLesenHinweis(bereich){ return el("div", "hinweis", bereich === "teamwear" ? "Du kannst hier nur lesen. Abhaken kann nur der Teamwear-Verantwortliche." : bereich === "schluessel" ? "Du kannst hier nur lesen. Schlüssel eintragen können nur die Zuständigen – bitte Änderungen dort melden." : bereich === "ausleihe" ? "Neue Buchungen kannst du anlegen. Preis, Rabatt und Zahlung ändern können nur die Zuständigen." : "Du kannst hier nur lesen. Eintragen kann nur die Verwaltung – bitte Änderungen dort melden."); }
@@ -386,7 +388,7 @@ function seiteReinigung(s){
     var vorschau = el("div", "summe"), info = el("div", "hinweis"); info.hidden = true;
     var speichern = el("button", "btn primary", "Monat speichern"); speichern.type = "submit";
     add(f, el("b", null, "Monat eintragen oder ändern"), gr, vorschau, info, add(el("div", "reihe"), speichern));
-    if(darf("verwaltung")) add(s, f); else add(s, nurLesenHinweis("verwaltung"));
+    if(darf("verwaltung")) add(s, f); else if(darf("reinigung")) add(s, el("div", "hinweis", "Du kannst hier Monate als bezahlt markieren: in der Liste unten auf „offen“ tippen. Stunden und Beträge trägt die Verwaltung ein.")); else add(s, nurLesenHinweis("verwaltung"));
 
     function vorhanden(){ var j = parseInt(fJahr.value, 10); return liste.filter(function(r){ return r.jahr === j && r.monat === fMonat.value; })[0]; }
     var letzteWahl = "";
@@ -425,7 +427,29 @@ function seiteReinigung(s){
     });
 
     /* Darstellung „Gruppiert mit Matrix“ wie Schlüssel und Inventar: nach Jahr gruppiert, Antippen lädt den Monat ins Formular oben. */
+    /* Bezahlt: Konten mit Recht „reinigung“ tippen auf „offen“ → K = „Ja“ (Zahlweg seit Mai 2026: Frank→Joel).
+       Ein „✓“, das nur aus K kommt, lässt sich wieder auf offen setzen (K leeren). Alte Monate mit I und J = Ja bleiben unberührt.
+       Vor dem Schreiben wird frisch gelesen, ob in der Zeile noch derselbe Monat steht. */
+    function bezahltChip(r, ok){
+      var c = el("span", "chip " + (ok ? "ok" : "offen"), ok ? "✓" : "offen");
+      var nurK = ja(r.z3) && !(ja(r.z1) && ja(r.z2));
+      if(!darf("reinigung") || (ok && !nurK)) return c;
+      var b = el("button", "chip-knopf"); b.type = "button"; b.title = ok ? "Wieder auf offen setzen" : "Als bezahlt markieren"; add(b, c);
+      b.addEventListener("click", function(ev){ ev.stopPropagation();
+        if(!TEST && !SCHREIBEN_FREI){ zeigeToast("Eintragen ist im Portal noch gesperrt."); return; }
+        var text = r.monat + " " + r.jahr + " (" + euro(r.gesamt) + ")";
+        if(!confirm(ok ? text + " wieder auf „offen“ setzen?" : text + " als bezahlt markieren?\n\nIn der Excel wird „Frank→Joel bezahlt“ (Spalte K) auf „Ja“ gesetzt.")) return;
+        b.disabled = true;
+        frisch(BLATT.reinigung).then(function(w2){
+          if(zahl(zelle(w2, r.zeile, 0)) !== r.jahr || txt(zelle(w2, r.zeile, 1)) !== r.monat) throw new Error("Die Excel wurde inzwischen geändert. Bitte die Seite neu laden.");
+          return Q().schreiben(BLATT.reinigung, "K" + r.zeile, [[ok ? "" : "Ja"]]).then(function(){ return frisch(BLATT.reinigung); }); })
+          .then(function(w3){ /* falls Excel den neuen Wert noch nicht liefert: im Zwischenspeicher setzen */
+            if(w3 && w3[r.zeile - 1]){ while(w3[r.zeile - 1].length < 11) w3[r.zeile - 1].push(""); w3[r.zeile - 1][10] = ok ? "" : "Ja"; }
+            zeigeToast(ok ? text + " wieder offen" : text + " bezahlt ✓"); route(); })
+          .catch(function(e){ b.disabled = false; zeigeToast(e && e.status ? fehlerText(e) : (e.message || "Speichern hat nicht geklappt.")); }); });
+      return b; }
     add(s, el("h2", null, "Bisherige Monate"));
+    if(darf("reinigung")) add(s, el("p", "grau", "„offen“ antippen = Monat als bezahlt markieren (Spalte K). Ein ✓ aus Spalte K lässt sich durch Antippen wieder auf offen setzen."));
     var ja = function(v){ return /^(ja|n\/a)/i.test(v); };
     /* Zahlweg laut Excel (Zeile 2): bis April 2026 zwei Schritte (I und J), ab Mai 2026 ein Schritt (K).
        Bezahlt ist ein Monat, wenn K = Ja oder (I und J) = Ja. */
@@ -439,7 +463,7 @@ function seiteReinigung(s){
       g.forEach(function(r){ var ok = ja(r.z3) || (ja(r.z1) && ja(r.z2)), tr = el("tr"), nm = el("th");
         add(nm, el("b", null, r.monat)); if(r.bem) add(nm, el("small", null, r.bem));
         add(tr, nm, el("td", "m", r.stunden != null ? zahlText(r.stunden) : "–"), el("td", "m geb breit", r.satz != null ? euro(r.satz) : "–"), el("td", "m geb", euro(r.gesamt)),
-          add(el("td", "m bez"), el("span", "chip " + (ok ? "ok" : "offen"), ok ? "✓" : "offen")), el("td", "pf", darf("verwaltung") ? "›" : ""));
+          add(el("td", "m bez"), bezahltChip(r, ok)), el("td", "pf", darf("verwaltung") ? "›" : ""));
         if(darf("verwaltung")) matrixKlick(tr, function(){ fJahr.value = r.jahr; fMonat.value = r.monat; neu(); f.scrollIntoView({behavior: "smooth", block: "start"}); fStd.focus({preventScroll: true}); });
         add(tb, tr); }); });
     add(t, tb); add(s, add(el("div", "scroll"), t));
