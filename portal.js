@@ -2432,6 +2432,35 @@ function bwProgramm(an, prog, liste, neuZeichnen){
     .catch(function(e){ BW.fehler = e.message; })
     .then(function(){ if(BW.programm === P) BW.programm = null; if(!P.stop) BW.meldung = "Programm " + prog.kennung + " beendet."; neuZeichnen(); });
 }
+/* Lage der Regner auf dem neuen Sportplatz, abgelesen vom Luftbild „Bewässerungspunkte“ (Tore links und rechts).
+   u = von links nach rechts, v = von oben nach unten, je 0…1. Regner 4, 5, 6 und 7 haben je zwei Köpfe. */
+var REGNER_LAGE = {1: [[.28, .42]], 2: [[.51, .42]], 3: [[.71, .42]], 4: [[.94, .17], [.96, .62]], 5: [[.73, .05], [.71, .86]],
+  6: [[.25, .075], [.29, .90]], 7: [[.05, .27], [.065, .58]], 8: [[.50, .09]], 9: [[.51, .87]]};
+function regnerNr(name){ var m = /(\d+)\s*$/.exec(name || ""); return m ? +m[1] : 0; }
+/* Platzplan: Kreise je Regnerkopf. „an“ = läuft (leuchtet und sprüht), „wahl“ = angetippt. Antippen ruft waehle(nr). */
+function regnerPlan(an, wahl, waehle){
+  var X0 = 14, Y0 = 14, B = 372, H = 222, NS = "http://www.w3.org/2000/svg";
+  function e(tag, at){ var x = document.createElementNS(NS, tag); for(var k in at) x.setAttribute(k, at[k]); return x; }
+  var svg = e("svg", {viewBox: "0 0 400 250", "class": "rplan", role: "img", "aria-label": "Platzplan neuer Sportplatz mit den Regnern 1 bis 9"});
+  svg.appendChild(e("rect", {x: 0, y: 0, width: 400, height: 250, rx: 10, "class": "rplan-rasen"}));
+  var linien = e("g", {"class": "rplan-linie"});
+  [["rect", {x: X0, y: Y0, width: B, height: H}], ["line", {x1: 200, y1: Y0, x2: 200, y2: Y0 + H}], ["circle", {cx: 200, cy: 125, r: 30}],
+   ["rect", {x: X0, y: 125 - 60, width: 58, height: 120}], ["rect", {x: X0 + B - 58, y: 125 - 60, width: 58, height: 120}],
+   ["rect", {x: X0, y: 125 - 27, width: 20, height: 54}], ["rect", {x: X0 + B - 20, y: 125 - 27, width: 20, height: 54}],
+   ["rect", {x: X0 - 6, y: 125 - 12, width: 6, height: 24}], ["rect", {x: X0 + B, y: 125 - 12, width: 6, height: 24}]]
+    .forEach(function(l){ linien.appendChild(e(l[0], l[1])); });
+  svg.appendChild(linien);
+  Object.keys(REGNER_LAGE).forEach(function(k){ var nr = +k;
+    REGNER_LAGE[k].forEach(function(p){ var cx = X0 + p[0] * B, cy = Y0 + p[1] * H;
+      var g = e("g", {"class": "rplan-r" + (nr === an ? " an" : "") + (nr === wahl ? " wahl" : ""), tabindex: 0, role: "button", "aria-label": "Regner " + nr});
+      g.appendChild(e("circle", {cx: cx, cy: cy, r: 24, "class": "rplan-spray"}));
+      g.appendChild(e("circle", {cx: cx, cy: cy, r: 12, "class": "rplan-kopf"}));
+      var t = e("text", {x: cx, y: cy + 4.5, "text-anchor": "middle"}); t.textContent = nr; g.appendChild(t);
+      g.addEventListener("click", function(){ waehle(nr); });
+      g.addEventListener("keydown", function(ev){ if(ev.key === "Enter" || ev.key === " "){ ev.preventDefault(); waehle(nr); } });
+      svg.appendChild(g); }); });
+  return svg;
+}
 /* Beispielbild, solange es keine echte Kamera gibt (je Sportplatz eine Kamera geplant): gezeichnete, animierte Szene,
    kein Foto. Alter Sportplatz mit Blick von der Vereinsstraße (Sportheim im Hintergrund), neuer Sportplatz mit Blick
    von der Winterhelle (Hütten im Hintergrund). Zwei Kinder spielen sich den Ball zu, die Regner laufen. Fester Inhalt, keine Excel-Texte. */
@@ -2537,15 +2566,25 @@ function seiteBewaesserung(s, platz){
       if(BW.fehler) add(rechts, el("div", "fehler", BW.fehler));
       if(BW.meldung) add(rechts, el("p", "grau", BW.meldung));
       function tu(p){ BW.fehler = ""; p.catch(function(e){ BW.fehler = e.message; }).then(zeichnen); }
+      var mitPlan = name === ANLAGEN.neu, nrAn = BW.lauf ? regnerNr(BW.lauf.name) : 0;
+      if(mitPlan){
+        add(rechts, el("h2", null, "📍 Wo steht welcher Regner?"));
+        add(rechts, regnerPlan(nrAn, BW.wahl || 0, function(nr){ BW.wahl = BW.wahl === nr ? 0 : nr; zeichnen();
+          var z = rechts.querySelector("tr.gewaehlt"); if(z) z.scrollIntoView({block: "nearest", behavior: "smooth"}); }));
+        add(rechts, el("p", "grau", "Antippen zeigt den Regner in der Liste darunter. Ein laufender Regner leuchtet blau. 4, 5, 6 und 7 haben je zwei Köpfe."));
+      }
       var t = el("table", "tabelle"), tb = el("tbody");
       add(t, add(el("thead"), add(el("tr"), el("th", null, "Regner"), el("th", null, "Dauer"), el("th", null, ""))), tb);
       liste.forEach(function(r){
         var d = el("select"); [1, 5, 10, 15, 20, 30, 45, 60, 75, 90].concat(r.dauer && [1, 5, 10, 15, 20, 30, 45, 60, 75, 90].indexOf(r.dauer) < 0 ? [r.dauer] : []).sort(function(a, b){ return a - b; })
           .forEach(function(m){ var o = el("option", null, m + " min"); o.value = m; add(d, o); }); d.value = r.dauer || 15; d.disabled = aus;
         var laeuft = BW.lauf && BW.lauf.name === r.name;
-        var bEin = btn("primary klein", "Ein", function(){ tu(bwEin(an, r, +d.value)); }), bAus = btn("klein", "Aus", function(){ tu(bwAus(an, r)); });
+        var bEin = btn("primary klein", "Ein", function(){ if(mitPlan) BW.wahl = regnerNr(r.name); tu(bwEin(an, r, +d.value)); }), bAus = btn("klein", "Aus", function(){ tu(bwAus(an, r)); });
         bEin.disabled = aus || !!BW.lauf || !!BW.programm; bAus.disabled = aus;
-        add(tb, add(el("tr", laeuft ? "laeuft" : null), add(el("td"), el("b", null, r.name), laeuft ? el("span", "chip ok", " läuft ") : null, r.soll ? el("div", "grau", "Solldruck " + String(r.soll).replace(".", ",") + " bar") : null), add(el("td"), d), add(el("td", "z"), bEin, " ", bAus))); });
+        var gew = mitPlan && BW.wahl && regnerNr(r.name) === BW.wahl, nameB = el("b", null, r.name);
+        if(mitPlan && regnerNr(r.name)){ nameB.className = "rplan-name"; nameB.title = "Auf dem Platzplan zeigen";
+          nameB.addEventListener("click", function(){ var nr = regnerNr(r.name); BW.wahl = BW.wahl === nr ? 0 : nr; zeichnen(); }); }
+        add(tb, add(el("tr", (laeuft ? "laeuft " : "") + (gew ? "gewaehlt" : "")), add(el("td"), nameB, laeuft ? el("span", "chip ok", " läuft ") : null, r.soll ? el("div", "grau", "Solldruck " + String(r.soll).replace(".", ",") + " bar") : null), add(el("td"), d), add(el("td", "z"), bEin, " ", bAus))); });
       add(rechts, add(el("div", "scroll"), t));
       if(an.modi || progs.length){
         add(rechts, el("h2", null, "Programme"), el("p", "grau", "Ein Regner nach dem anderen, dazwischen " + BW_SPERRE + " s Pause. Das Programm läuft nur, solange diese Seite offen ist." + (D.vorgabe ? " Dauern laut Anleitung (Blatt „Bewässerung Programme“ ist noch leer)." : "")));

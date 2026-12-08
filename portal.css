@@ -471,3 +471,21 @@ span.haken{cursor:default}
 .chip-knopf .chip{box-shadow:inset 0 0 0 1px currentColor}
 .chip-knopf:hover .chip,.chip-knopf:focus-visible .chip{filter:brightness(.95);outline:2px solid var(--green);outline-offset:1px}
 .chip-knopf:disabled{opacity:.5;cursor:wait}
+
+/* Platzplan Regner (neuer Sportplatz) */
+.rplan{display:block;width:100%;max-width:560px;margin:6px 0 4px;border-radius:10px}
+.rplan-rasen{fill:#3f8a3c}
+.rplan-linie{fill:none;stroke:#e8f3e4;stroke-width:1.6;opacity:.85}
+.rplan-r{cursor:pointer;outline:none}
+.rplan-kopf{fill:#ffffff;stroke:#1d4d22;stroke-width:2}
+.rplan-r text{font:800 13px system-ui,-apple-system,sans-serif;fill:#1d4d22;pointer-events:none}
+.rplan-spray{fill:#5cc8ff;opacity:0}
+.rplan-r:hover .rplan-kopf,.rplan-r:focus-visible .rplan-kopf{stroke:#c99a00;stroke-width:3}
+.rplan-r.wahl .rplan-kopf{fill:#ffd54a;stroke:#8a6500;stroke-width:3}
+.rplan-r.an .rplan-kopf{fill:#1e88e5;stroke:#fff}
+.rplan-r.an text{fill:#fff}
+.rplan-r.an .rplan-spray{animation:rplan-spray 1.6s ease-out infinite}
+@keyframes rplan-spray{0%{opacity:.75;r:12}100%{opacity:0;r:30}}
+.rplan-name{cursor:pointer;text-decoration:underline dotted}
+.tabelle tr.gewaehlt td{background:#fff3c4!important}
+@media (prefers-color-scheme:dark){.tabelle tr.gewaehlt td{background:#4a3f12!important}}
