@@ -169,8 +169,7 @@ footer{color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);padd
     mail: "r0b9326943f234df5bac704d6fb30a3b7",
     tel: "r8500c6380b394af7a57ab08fcdce769a",
     team: "ra83b2d636faf4ab1b87f431f7c03568a",
-    bestellung: "r7f672566b162455e938c7f62e090f332",
-    preis: "r9b6e8dacd8904f94ab9a262093964cbb"
+    bestellung: "r7f672566b162455e938c7f62e090f332"
   };
   var INI_MAX = 2, INI_AUFPREIS = 4, MAX_ANZAHL = 5, MAX_POSITIONEN = 15;
   /* Nicht erlaubte Initialen (Beschluss Vorstand, 23.11.2026). */
@@ -239,10 +238,10 @@ footer{color:var(--muted);font-size:13.5px;border-top:1px solid var(--line);padd
     $("leer").hidden=korb.length>0; $("totalrow").hidden=!korb.length; $("total").textContent=eur(total);
     $("barn").textContent=stueck+(stueck===1?" Artikel":" Artikel"); $("barsum").textContent=eur(total); $("senden").disabled=!korb.length; }
 
-  function bestelltext(){ return korb.map(function(z){ var r=zeile(z); return z.m+" x "+z.n+" | Größe "+z.g+" | Initialen "+(z.i||"-")+" | "+eur(r.sum); }).join("\n"); }
-  function link(){ var total=korb.reduce(function(s,z){ return s+zeile(z).sum; },0);
+  function bestelltext(){ return korb.map(function(z){ return z.m+" x "+z.n+" | Größe "+z.g+" | Initialen "+(z.i||"-"); }).join("\n"); }
+  function link(){
     var p=[["id",FORM.id],[FORM.nachname,$("nachname").value.trim()],[FORM.vorname,$("vorname").value.trim()],[FORM.mail,$("mail").value.trim()],[FORM.tel,$("tel").value.trim()],
-      [FORM.team,'"'+$("team").value+'"'],[FORM.bestellung,bestelltext()],[FORM.preis,eur(total)]];
+      [FORM.team,'"'+$("team").value+'"'],[FORM.bestellung,bestelltext()]];
     return FORM.basis+"?"+p.filter(function(x){ return x[1]!==""; }).map(function(x){ return x[0]+"="+encodeURIComponent(x[1]); }).join("&"); }
   window.__teamwearLink=link;
 
