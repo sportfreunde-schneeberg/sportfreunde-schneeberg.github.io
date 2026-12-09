@@ -1062,16 +1062,17 @@ function seiteTeamwear(s){
     [["offen", "Alle offenen"], ["alle", "Alle (ohne stornierte)"], ["zu bestellen", "zu bestellen"], ["bestellt", "bestellt"], ["Zahlung offen", "Zahlung offen"], ["abgeschlossen", "abgeschlossen"], ["pruefen", "Preis prüfen"]]
       .forEach(function(o){ var op = el("option", null, o[1]); op.value = o[0]; add(filter, op); });
     filter.value = TW_FILTER;
-    var such = el("input", "suche"); such.type = "search"; such.placeholder = "Name, Artikel oder Mannschaft …";
-    add(s, add(el("div", "reihe"), add(el("label", "fld", "Anzeigen"), filter), such));
+    var such = el("input", "suche"); such.type = "search"; such.placeholder = "Name, Artikel, Mannschaft oder Bestell-Nr …";
+    add(s, add(el("div", "reihe"), add(el("label", "fld", "Anzeigen"), filter), add(el("label", "fld", "Suchen"), such)));
     var box = el("div", "twliste"), archiv = el("div", "twarchiv"); add(s, box, archiv);
     zeilen.forEach(function(r){ r.pruefen = twPreisPruefen(r, preise); });
+    function twTreffer(r, q){ return !q || (r.name + " " + r.artikel + " " + r.mannschaft + " " + (r.nr || "")).toLowerCase().indexOf(q) > -1; }
     function passt(r, q){
       if(r.status === "storniert") return false; /* stornierte stehen nur unten im Archiv */
       if(TW_FILTER === "offen" && r.status === "abgeschlossen") return false;
       if(TW_FILTER === "pruefen" && !r.pruefen) return false;
       if(TW_FILTER !== "offen" && TW_FILTER !== "alle" && TW_FILTER !== "pruefen" && r.status !== TW_FILTER) return false;
-      return !q || (r.name + " " + r.artikel + " " + r.mannschaft).toLowerCase().indexOf(q) > -1; }
+      return twTreffer(r, q); }
     /* Bestellungen (gleiche Bestell-Nr) zusammenfassen, neueste zuerst */
     function gruppieren(liste){ var gruppen = [], idx = {};
       liste.slice().reverse().forEach(function(r){ var k = r.nr || ("z" + r.zeile);
@@ -1083,7 +1084,7 @@ function seiteTeamwear(s){
       gruppen.forEach(function(g){ add(box, twBestellung(g, false)); });
       if(!gruppen.length) add(box, el("p", "lead", "Keine Bestellungen in dieser Ansicht."));
       /* Archiv: stornierte Positionen, zugeklappt ganz unten */
-      var storno = gruppieren(zeilen.filter(function(r){ return r.status === "storniert" && (!q || (r.name + " " + r.artikel + " " + r.mannschaft).toLowerCase().indexOf(q) > -1); }));
+      var storno = gruppieren(zeilen.filter(function(r){ return r.status === "storniert" && twTreffer(r, q); }));
       var det = el("details", "karte"); det.open = ARCHIV_OFFEN; det.addEventListener("toggle", function(){ ARCHIV_OFFEN = det.open; });
       add(det, add(el("summary"), el("b", null, "🗄️ Archiv: storniert (" + storno.length + (storno.length === 1 ? " Bestellung" : " Bestellungen") + ")")),
         el("p", "grau", "Stornierte Bestellungen bleiben in der Excel stehen, werden hier aber nicht mehr bei den offenen gezeigt." + (darf ? " „Storno zurücknehmen“ holt sie zurück." : "")));
