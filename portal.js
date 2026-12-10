@@ -2613,8 +2613,10 @@ function seiteBewaesserung(s, platz){
 function route(){
   /* Im Anmelde-Popup trägt die Adresse den Antwortcode von Microsoft: dort nichts anzeigen. */
   if(/[#&](code|error|state)=/.test(location.hash)) return;
-  var h = location.hash.replace(/^#\/?/, ""), teile = h.split("/").filter(Boolean), s = seite();
-  s.textContent = "";
+  var h = location.hash.replace(/^#\/?/, ""), teile = h.split("/").filter(Boolean), alt = seite();
+  /* Jede Ansicht bekommt einen frischen Bereich. Lädt die vorige Seite noch (z. B. Aufgaben), schreibt sie in den alten,
+     nicht mehr sichtbaren Bereich und überdeckt die neue Seite nicht mehr („Zurück“ ging sonst scheinbar nicht). */
+  var s = alt.cloneNode(false); alt.parentNode.replaceChild(s, alt); seitenBeobachter.observe(s, {childList: true, subtree: true});
   if(!angemeldet()){ seiteWillkommen(s); return; }
   if(teile[0] === "teamwear"){ seiteTeamwear(s); }
   else if(teile[0] === "protokolle"){ seiteProtokolle(s, teile[1]); }
@@ -2645,7 +2647,8 @@ function stapeln(wurzel){ (wurzel || document).querySelectorAll("table.tabelle")
   t.classList.remove("eng"); var box = t.parentElement;
   if(window.innerWidth > 640 && window.innerWidth <= 1100 && box && t.scrollWidth > box.clientWidth * 1.15) t.classList.add("eng"); }); }
 window.addEventListener("resize", function(){ clearTimeout(stapeln.r); stapeln.r = setTimeout(function(){ stapeln(seite()); }, 150); });
-new MutationObserver(function(){ clearTimeout(stapeln.t); stapeln.t = setTimeout(function(){ stapeln(seite()); }, 30); }).observe(seite(), {childList: true, subtree: true});
+var seitenBeobachter = new MutationObserver(function(){ clearTimeout(stapeln.t); stapeln.t = setTimeout(function(){ stapeln(seite()); }, 30); });
+seitenBeobachter.observe(seite(), {childList: true, subtree: true});
 /* Neue Fassung erkennen: GitHub Pages lässt die Startseite bis zu 10 Minuten im Browser-Zwischenspeicher.
    Weicht die Version auf dem Server ab, lädt die Seite einmal frisch nach. */
 (function(){ var eigene = ((document.querySelector('script[src^="portal.js"]') || {}).getAttribute || function(){ return ""; }).call(document.querySelector('script[src^="portal.js"]'), "src") || "";

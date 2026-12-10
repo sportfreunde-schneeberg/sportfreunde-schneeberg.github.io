@@ -489,3 +489,6 @@ span.haken{cursor:default}
 .rplan-name{cursor:pointer;text-decoration:underline dotted}
 .tabelle tr.gewaehlt td{background:#fff3c4!important}
 @media (prefers-color-scheme:dark){.tabelle tr.gewaehlt td{background:#4a3f12!important}}
+/* Handy: Kopfzeile darf nicht über den Rand laufen (Abmelden blieb sonst abgeschnitten) */
+@media (max-width:520px){.band .shop .txt{display:none}.band .in{gap:8px}.band .btn.ghost{padding:6px 9px}}
+@media (max-width:430px){.marke span{display:none}}
