@@ -1,23 +1,11 @@
 {
- "stand": "2026-12-01T13:51+01:00",
+ "stand": "2026-12-13T00:06+01:00",
  "veranstaltungen": [
   {
    "name": "Weihnachtsfeier 2026",
    "datum": "2026-12-19",
    "beginn": "14:00",
    "dienste": [
-    {
-     "bereich": "Aufbau Zelt (Essen)",
-     "datum": "2026-12-12",
-     "von": "",
-     "bis": "",
-     "hinweis": "",
-     "plaetze": 4,
-     "ids": [
-      "WF26-03",
-      "WF26-04"
-     ]
-    },
     {
      "bereich": "Aufbau",
      "datum": "2026-12-18",
