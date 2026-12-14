@@ -1,4 +1,67 @@
 {
- "stand": "2026-12-14T12:45+01:00",
- "veranstaltungen": []
+ "stand": "2026-12-14T13:01+01:00",
+ "veranstaltungen": [
+  {
+   "name": "Weihnachtsfeier 2026",
+   "datum": "2026-12-19",
+   "beginn": "14:00",
+   "dienste": [
+    {
+     "bereich": "Aufbau",
+     "datum": "2026-12-18",
+     "von": "",
+     "bis": "",
+     "hinweis": "",
+     "plaetze": 4,
+     "ids": [
+      "WF26-05",
+      "WF26-06",
+      "WF26-07",
+      "WF26-08"
+     ]
+    },
+    {
+     "bereich": "Essensstand",
+     "datum": "2026-12-19",
+     "von": "14:00",
+     "bis": "",
+     "hinweis": "",
+     "plaetze": 11,
+     "ids": [
+      "WF26-26",
+      "WF26-27",
+      "WF26-28",
+      "WF26-29",
+      "WF26-30"
+     ]
+    },
+    {
+     "bereich": "Getränkestand",
+     "datum": "2026-12-19",
+     "von": "14:00",
+     "bis": "",
+     "hinweis": "",
+     "plaetze": 2,
+     "ids": [
+      "WF26-09",
+      "WF26-10"
+     ]
+    },
+    {
+     "bereich": "Abbau",
+     "datum": "2026-12-20",
+     "von": "",
+     "bis": "",
+     "hinweis": "",
+     "plaetze": 4,
+     "ids": [
+      "WF26-17",
+      "WF26-18",
+      "WF26-19",
+      "WF26-20"
+     ]
+    }
+   ]
+  }
+ ]
 }
