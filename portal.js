@@ -2070,6 +2070,7 @@ function seiteFestJahr(s, f, jahr, ber){
    Spalten B–K: Preis, Firma, Ansprechpartner, Telefon, Angefragt am, Angefragt von, Zugesagt, Abgeholt, Wert, Bemerkung.
    Geschrieben wird je Zeile B–K; Nr (A) und die Zähler unter der Liste (Formeln) bleiben unberührt. */
 var TB_SP = ["preis", "firma", "ansprech", "tel", "am", "von", "zugesagt", "abgeholt", "wert", "bem"];
+var TB_NAME = ["Preis", "Firma / Spender", "Ansprechpartner", "Telefon", "Angefragt am", "Kümmert sich", "Zugesagt", "Besorgt", "Wert", "Bemerkung"];
 function tombolaListe(w){ var k = (w[3] || []).map(function(x){ return txt(x).toLowerCase(); }); return k[0] === "nr" && k[1] === "preis" && /firma/.test(k[2] || ""); }
 function tombolaZeilen(w){ var out = []; for(var z = 5; z <= w.length; z++){ var nr = zelle(w, z, 0); if(typeof nr !== "number") continue;
   var o = {zeile: z, nr: nr}; TB_SP.forEach(function(k, i){ o[k] = zelle(w, z, i + 1); }); out.push(o); } return out; }
@@ -2116,13 +2117,18 @@ function tombolaEditor(d, b){
     add(liste, el("p", "grau", frei ? frei + " freie Zeilen in der Liste. Mehr Zeilen: in Excel über der Zusammenfassung Zeilen einfügen und Nr fortführen." : "Keine freie Zeile mehr – in Excel über der Zusammenfassung Zeilen einfügen und Nr fortführen.")); }
   function tombolaWerte(z){ return TB_SP.map(function(k){ var v = z[k]; return v == null ? "" : v; }); }
   function speichern(z, werte){
-    /* vorher frisch lesen: steht in der Zeile noch dieselbe Nr? */
+    /* vorher frisch lesen: steht in der Zeile noch dieselbe Nr und derselbe Inhalt wie beim Laden? Sonst nicht speichern, sondern den neuen Stand zeigen. */
     return VAQ().blatt(d.id).then(function(b2){ if(zelle(b2.werte, z.zeile, 0) !== z.nr) throw new Error("Die Liste wurde inzwischen in Excel geändert. Bitte die Seite neu laden.");
+      var anders = TB_SP.filter(function(k, i){ return txt(zelle(b2.werte, z.zeile, i + 1)) !== txt(z[k]); });
+      if(anders.length){
+        tombolaZeilen(b2.werte).forEach(function(n){ zeilen.forEach(function(x){ if(x.zeile === n.zeile && x.nr === n.nr) TB_SP.forEach(function(k){ x[k] = n[k]; }); }); });
+        zeigen(); var ko = new Error("Nicht gespeichert: Der Eintrag wurde inzwischen geändert. Hier ist der neue Stand."); ko.konflikt = anders; throw ko; }
       return VAQ().schreiben(d.id, b2.name, "B" + z.zeile + ":K" + z.zeile, [werte]); })
-      .then(function(){ TB_SP.forEach(function(k, i){ z[k] = werte[i]; }); zeigen(); zeigeToast((txt(z.firma) || "Zeile " + z.nr) + " gespeichert ✓"); })
+      /* Excel kann Eingaben umwandeln (z. B. Text in Zahl): den zurückgemeldeten Stand merken */
+      .then(function(a){ var neu = a && a.values && a.values[0] && a.values[0].length === TB_SP.length ? a.values[0] : werte; TB_SP.forEach(function(k, i){ z[k] = neu[i]; }); zeigen(); zeigeToast((txt(z.firma) || "Zeile " + z.nr) + " gespeichert ✓"); })
       .catch(function(e){ zeigeToast(e && e.status ? vaFehler(e) : (e.message || "Speichern hat nicht geklappt.")); throw e; });
   }
-  function dialog(z){
+  function dialog(z, hinweis){
     var dl = el("dialog"), f = el("form", "karte"); f.noValidate = true;
     function feld(t, i, cls){ var l = el("label", "fld" + (cls ? " " + cls : ""), t); add(l, i); return l; }
     function eingabe(v, typ, ph){ var i = el("input"); i.type = typ || "text"; i.value = v == null ? "" : v; if(ph) i.placeholder = ph; return i; }
@@ -2133,7 +2139,7 @@ function tombolaEditor(d, b){
       wert: eingabe(z.wert === "" || z.wert == null ? "" : zahlText(z.wert), "text", "0"), bem: eingabe(txt(z.bem))};
     e.wert.inputMode = "decimal"; e.abgeholt.options[0].textContent = "offen";
     var ok = el("button", "btn primary", "Speichern"); ok.type = "submit";
-    add(f, el("h2", null, belegt(z) ? "Tombola-Eintrag ändern" : "Neuer Tombola-Eintrag"),
+    add(f, el("h2", null, belegt(z) ? "Tombola-Eintrag ändern" : "Neuer Tombola-Eintrag"), hinweis ? el("p", "hinweis", hinweis) : null,
       add(el("div", "formular"), feld("Firma / Spender", e.firma, "w2"), feld("Preis", e.preis, "w2"), feld("Kümmert sich (angefragt von)", e.von), feld("Besorgt (abgeholt)", e.abgeholt),
         feld("Zugesagt", e.zugesagt), feld("Angefragt am", e.am), feld("Ansprechpartner", e.ansprech), feld("Telefon", e.tel), feld("Wert (€)", e.wert), feld("Bemerkung", e.bem, "w2")),
       add(el("div", "reihe"), ok, btn("", "Abbrechen", function(){ dl.close(); dl.remove(); })));
@@ -2144,7 +2150,8 @@ function tombolaEditor(d, b){
       if(!e.firma.value.trim() && !e.preis.value.trim()){ zeigeToast("Bitte Firma oder Preis eintragen."); return; }
       ok.disabled = true;
       speichern(z, [e.preis.value.trim(), e.firma.value.trim(), e.ansprech.value.trim(), e.tel.value.trim(), d0 ? datumZuSerie(d0) : "", e.von.value.trim(), e.zugesagt.value, e.abgeholt.value, wert == null ? "" : wert, e.bem.value.trim()])
-        .then(function(){ dl.close(); dl.remove(); }).catch(function(){ ok.disabled = false; });
+        .then(function(){ dl.close(); dl.remove(); }).catch(function(er){ ok.disabled = false;
+          if(er && er.konflikt){ dl.close(); dl.remove(); dialog(z, "Nicht gespeichert: Dieser Eintrag wurde inzwischen von jemand anderem geändert (" + er.konflikt.map(function(k){ return TB_NAME[TB_SP.indexOf(k)]; }).join(", ") + "). Unten steht der neue Stand. Bitte deine Änderung noch einmal eintragen und speichern."); } });
     });
   }
   zeigen(); return box;
