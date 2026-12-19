@@ -1691,7 +1691,7 @@ var VaTest = {
     function d(name, kinder){ return {id: "i" + (++n), name: name, folder: {childCount: (kinder || []).length}, webUrl: "#", kinder: kinder || []}; }
     function f(name){ return {id: "i" + (++n), name: name, file: {}, webUrl: "#", size: 20000, lastModifiedDateTime: j + "-10-01T10:00:00Z"}; }
     VaTest.baum = d("root", [d("General", [d("Aufgaben Veranstaltungen", [f("Aufgabe Getränkestand.xlsx")])]),
-      d("Weihnachtsfeier", [d("Weihnachtsfeier " + (j - 1), [f("Anmeldungen.xlsx"), f("Tombolapreise.docx"), f("Getränke.docx"), f("Bestellung Essen.docx"), f("Rückblick Verbesserungen.docx")]), d("Weihnachtsfeier " + j, [f("Tombola " + j + ".docx"), f("Dienstplan Weihnachtsfeier.xlsx")]),
+      d("Weihnachtsfeier", [d("Weihnachtsfeier " + (j - 1), [f("Anmeldungen.xlsx"), f("Tombolapreise.docx"), f("Getränke.docx"), f("Bestellung Essen.docx"), f("Rückblick Verbesserungen.docx")]), d("Weihnachtsfeier " + j, [f("Tombola " + j + ".docx"), f("Tombola " + j + ".xlsx"), f("Dienstplan Weihnachtsfeier.xlsx")]),
         d("Weihnachtsfeier " + (j + 1), [d("Dienstplan"), d("Getränke"), d("Essen"), d("Tombola", [f("Tombola " + (j + 1) + ".xlsx")])])]),
       d("Schlachtfest", [d("Schlachtfest " + j, [f("Dienstplan Schlachtfest " + j + ".xlsx"), f("Plakat.pdf"), f("Rechnung Beispiel.pdf")])]),
       d("Kerb", [d("Kerb " + j, [f("Dienstplan Kerb.xlsx"), f("Speisekarte " + j + ".docx")])])]);
@@ -1701,16 +1701,20 @@ var VaTest = {
   kinder: function(id){ var k = id ? VaTest.suchen(id) : VaTest.bauen(); return Promise.resolve((k && k.kinder) || []); },
   tombola: null,
   blatt: function(id){ var it = VaTest.suchen(id);
-    if(it && /tombola/i.test(it.name)){ if(!VaTest.tombola){ VaTest.tombola = [["Tombola (Beispieldaten)"], ["Hinweis"], [], ["Nr", "Preis", "Firma / Spender", "Ansprechpartner", "Telefon", "Angefragt am", "Angefragt von", "Zugesagt", "Abgeholt", "Wert (€)", "Bemerkung"]];
-        for(var i = 1; i <= 6; i++) VaTest.tombola.push([i, i === 1 ? "Gutschein" : "", i < 4 ? "Firma " + String.fromCharCode(64 + i) : "", "", "", "", i === 1 ? "AB" : "", i === 1 ? "Ja" : "offen", "", i === 1 ? 25 : "", ""]); }
-      return Promise.resolve({name: "Tombola", werte: JSON.parse(JSON.stringify(VaTest.tombola))}); }
+    if(it && /tombola/i.test(it.name)){ var T = VaTest.tombola = VaTest.tombola || {};
+      if(!T[id]){ var neu = it.name.indexOf(String(new Date().getFullYear() + 1)) > -1;
+        T[id] = [["Tombola (Beispieldaten)"], ["Hinweis"], [], neu ? ["Nr", "Firma / Spender", "Preis", "Kümmert sich", "Stand", "Zugesagt", "Angefragt am", "Ansprechpartner", "Telefon", "Wert (€)", "Bemerkung"]
+          : ["Nr", "Preis", "Firma / Spender", "Ansprechpartner", "Telefon", "Angefragt am", "Angefragt von", "Zugesagt", "Abgeholt", "Wert (€)", "Bemerkung"]];
+        for(var i = 1; i <= 6; i++){ var fi = i < 4 ? "Firma " + String.fromCharCode(64 + i) : "", pr = i === 1 ? "Gutschein" : "", vo = i === 1 ? "AB" : "", zu = i === 1 ? "Ja" : "offen", we = i === 1 ? 25 : "";
+          T[id].push(neu ? [i, fi, pr, vo, i === 1 ? TB_STAND[1] : (fi ? TB_STAND[0] : ""), fi ? zu : "", "", "", "", we, ""] : [i, pr, fi, "", "", "", vo, zu, "", we, ""]); } }
+      return Promise.resolve({name: "Tombola", werte: JSON.parse(JSON.stringify(T[id]))}); }
     if(it && /weihnacht/i.test(it.name)){ if(!VaTest.dienste){ var j0 = new Date().getFullYear(), tag = datumZuSerie(new Date(j0, 11, 19));
         VaTest.dienste = [["Dienstplan Weihnachtsfeier (Beispieldaten)"], ["Veranstaltung", "Weihnachtsfeier " + j0, "Datum", tag, "Beginn", "14:00", "Öffentlich buchbar", "Ja"], ["Hinweis"], ["ID", "Bereich", "Datum", "Von", "Bis", "Platz", "Name", "E-Mail", "Telefon", "Quelle", "Eingetragen am", "Bemerkung", "Gesamtverantwortung", "Teilverantwortung"]];
         [["Aufbau", tag - 1, "", 2], ["Getränkestand", tag, "14:00", 2], ["Essensstand", tag, "14:00", 3], ["Abbau", tag + 1, "", 2]].forEach(function(x){ for(var p = 1; p <= x[3]; p++){ var n = VaTest.dienste.length - 3;
           VaTest.dienste.push(["T-" + (n < 10 ? "0" : "") + n, x[0], x[1], x[2], "", p, x[0] === "Getränkestand" && p === 1 ? "Person A" : (x[0] === "Essensstand" && p < 3 ? "Person " + (p === 1 ? "B" : "C") : ""), "", "", x[0] === "Getränkestand" && p === 1 ? "intern" : (x[0] === "Essensstand" && p < 3 ? "Formular" : ""), x[0] === "Essensstand" && p < 3 ? datumZuSerie(new Date()) + 0.4 : "", p === 1 && !x[2] ? "Zeit Vorschlag" : "", "Person G", x[0] === "Getränkestand" ? "Person D" : (x[0] === "Essensstand" ? "Person E" : "?")]); } }); }
       return Promise.resolve({name: "Dienste", werte: JSON.parse(JSON.stringify(VaTest.dienste))}); }
     return Promise.resolve({name: "Dienstplan", werte: [["Dienstplan (Beispieldaten)", "", ""], ["Zeit", "Theke", "Kasse"], ["14–16 Uhr", "Person A", "Person B"], ["16–18 Uhr", "Person C", "Person D"]]}); },
-  schreiben: function(id, blatt, adresse, werte){ window.__tombola = (window.__tombola || []).concat([{blatt: blatt, adresse: adresse, werte: werte}]); return Test.schreibenIn(blatt === "Dienste" ? VaTest.dienste : VaTest.tombola, blatt, adresse, werte); },
+  schreiben: function(id, blatt, adresse, werte){ window.__tombola = (window.__tombola || []).concat([{blatt: blatt, adresse: adresse, werte: werte}]); return Test.schreibenIn(blatt === "Dienste" ? VaTest.dienste : VaTest.tombola[id], blatt, adresse, werte); },
   termine: function(){ var j = new Date().getFullYear(); return Promise.resolve([{subject: "Weihnachtsfeier", start: {dateTime: j + "-12-19T18:00:00"}, end: {dateTime: j + "-12-19T23:00:00"}, isAllDay: false}]); }
 };
 function VAQ(){ return TEST ? VaTest : VaLive; }
@@ -2070,21 +2074,26 @@ function seiteFestJahr(s, f, jahr, ber){
    Spalten B–K: Preis, Firma, Ansprechpartner, Telefon, Angefragt am, Angefragt von, Zugesagt, Abgeholt, Wert, Bemerkung.
    Geschrieben wird je Zeile B–K; Nr (A) und die Zähler unter der Liste (Formeln) bleiben unberührt. */
 var TB_SP = ["preis", "firma", "ansprech", "tel", "am", "von", "zugesagt", "abgeholt", "wert", "bem"];
-var TB_NAME = ["Preis", "Firma / Spender", "Ansprechpartner", "Telefon", "Angefragt am", "Kümmert sich", "Zugesagt", "Besorgt", "Wert", "Bemerkung"];
-function tombolaListe(w){ var k = (w[3] || []).map(function(x){ return txt(x).toLowerCase(); }); return k[0] === "nr" && k[1] === "preis" && /firma/.test(k[2] || ""); }
-function tombolaZeilen(w){ var out = []; for(var z = 5; z <= w.length; z++){ var nr = zelle(w, z, 0); if(typeof nr !== "number") continue;
-  var o = {zeile: z, nr: nr}; TB_SP.forEach(function(k, i){ o[k] = zelle(w, z, i + 1); }); out.push(o); } return out; }
+/* Aufbau ab 2027, erkannt an „Stand“ in E4: gleiche Angaben wie hier im Portal, Stand steht ausdrücklich in Spalte E. Ebenfalls B–K. */
+var TB_NEU = ["firma", "preis", "von", "stand", "zugesagt", "am", "ansprech", "tel", "wert", "bem"];
+var TB_STAND = ["noch nicht angesprochen", "in Besorgung", "erledigt"];
+var TB_NAME = {preis: "Preis", firma: "Firma / Spender", ansprech: "Ansprechpartner", tel: "Telefon", am: "Angefragt am", von: "Kümmert sich", zugesagt: "Zugesagt", abgeholt: "Besorgt", stand: "Stand", wert: "Wert", bem: "Bemerkung"};
+function tombolaKopf(w){ return (w[3] || []).map(function(x){ return txt(x).toLowerCase(); }); }
+function tombolaSpalten(w){ return tombolaKopf(w)[4] === "stand" ? TB_NEU : TB_SP; }
+function tombolaListe(w){ var k = tombolaKopf(w); return k[0] === "nr" && (k[1] === "preis" && /firma/.test(k[2] || "") || /firma/.test(k[1] || "") && k[2] === "preis" && k[4] === "stand"); }
+function tombolaZeilen(w){ var out = [], sp = tombolaSpalten(w); for(var z = 5; z <= w.length; z++){ var nr = zelle(w, z, 0); if(typeof nr !== "number") continue;
+  var o = {zeile: z, nr: nr}; sp.forEach(function(k, i){ o[k] = zelle(w, z, i + 1); }); out.push(o); } return out; }
 /* Tombola als Liste in fester Reihenfolge (Nr) mit drei Ampeln je Eintrag, von denen immer nur eine leuchtet:
    rot = noch nicht angesprochen, gelb = in Besorgung, grün = erledigt. Abgeleitet aus vorhandenen Spalten (keine neue Spalte):
-   grün = Abgeholt „Ja“; gelb = Angefragt am gesetzt oder Zugesagt „Ja“; sonst rot.
+   Liste bis 2026 (ab 2027 steht der Stand in Spalte E, grün setzt dort auch Zugesagt Ja): grün = Abgeholt „Ja“; gelb = Angefragt am gesetzt oder Zugesagt „Ja“; sonst rot.
    Antippen einer Ampel setzt: grün → Abgeholt Ja; gelb → Abgeholt leer, Angefragt am (falls leer) = heute; rot → Abgeholt leer, Angefragt am leer, Zugesagt offen.
    Die Gesamtampel vor der Liste ist grün, wenn alle Einträge grün sind. Zeile antippen öffnet alle Felder. */
 function tombolaEditor(d, b){
-  var box = el("div"), sum = el("div", "summe"), zeilen = tombolaZeilen(b.werte), liste = el("div", "scroll"), gesamt = el("div", "tbgesamt");
+  var box = el("div"), sum = el("div", "summe"), SP = tombolaSpalten(b.werte), NEU = SP === TB_NEU, zeilen = tombolaZeilen(b.werte), liste = el("div", "scroll"), gesamt = el("div", "tbgesamt");
   var ex = el("a", null, "In Excel öffnen"); ex.href = d.webUrl; ex.target = "_blank"; ex.rel = "noopener";
   var ja = function(v){ return /^ja/i.test(txt(v)); }, belegt = function(z){ return txt(z.firma) || txt(z.preis); };
   var STUFE = [["rot", "noch nicht angesprochen"], ["gelb", "in Besorgung"], ["gruen", "erledigt"]];
-  function stufe(z){ return ja(z.abgeholt) ? 2 : ((typeof z.am === "number" || txt(z.am)) || ja(z.zugesagt) ? 1 : 0); }
+  function stufe(z){ if(NEU) return Math.max(0, TB_STAND.map(function(x){ return x.toLowerCase(); }).indexOf(txt(z.stand).toLowerCase())); return ja(z.abgeholt) ? 2 : ((typeof z.am === "number" || txt(z.am)) || ja(z.zugesagt) ? 1 : 0); }
   function ampel(st, klein){ var a = el("span", "ampel" + (klein ? " klein" : "")); STUFE.forEach(function(x, i){ add(a, el("i", x[0] + (i === st ? " an" : ""))); }); return a; }
   var neuBtn = btn("primary", "+ Neuer Eintrag", function(){ var z = zeilen.filter(function(x){ return !belegt(x); })[0];
     if(!z){ zeigeToast("Keine freie Zeile mehr – bitte in Excel Zeilen einfügen."); return; } dialog(z); });
@@ -2094,10 +2103,10 @@ function tombolaEditor(d, b){
     sum.textContent = ""; add(sum, add(el("span"), "Einträge ", el("b", null, String(alle))), add(el("span"), "offen ", el("b", null, String(n[0]))), add(el("span"), "in Besorgung ", el("b", null, String(n[1]))), add(el("span"), "erledigt ", el("b", null, String(n[2]))), add(el("span"), "Wert ", el("b", null, euro(wert))));
     var g = !alle ? 0 : (n[2] === alle ? 2 : (n[0] === alle ? 0 : 1));
     gesamt.textContent = ""; gesamt.className = "tbgesamt " + STUFE[g][0]; add(gesamt, ampel(g), el("b", null, !alle ? "Noch keine Einträge" : (g === 2 ? "Alles erledigt" : n[2] + " von " + alle + " erledigt"))); }
-  function setzen(z, ziel, knopf){ var w = tombolaWerte(z);
-    if(ziel === 2) w[7] = "Ja";
-    else if(ziel === 1){ w[7] = ""; if(!(typeof z.am === "number" || txt(z.am))) w[4] = datumZuSerie(new Date()); }
-    else { w[7] = ""; w[4] = ""; w[6] = "offen"; }
+  function setzen(z, ziel, knopf){ var w = tombolaWerte(z), an = typeof z.am === "number" || txt(z.am);
+    if(NEU) w.stand = TB_STAND[ziel];
+    if(ziel === 2){ if(NEU) w.zugesagt = "Ja"; else w.abgeholt = "Ja"; }
+    else { if(!NEU) w.abgeholt = ""; if(ziel === 1){ if(!an) w.am = datumZuSerie(new Date()); } else { w.am = ""; w.zugesagt = "offen"; } }
     knopf.disabled = true; speichern(z, w).catch(function(){ knopf.disabled = false; }); }
   function zeigen(){ liste.textContent = ""; zaehlen();
     var t = el("table", "matrix tb"), k = el("tr"); add(k, el("th", "breit", "Nr"), el("th", null, "Firma / Spender"), el("th", "breit", "Preis"), el("th", null, "Kümmert sich"), el("th", "m amp", "Stand"), el("th", "pf")); add(t, add(el("thead"), k));
@@ -2113,19 +2122,19 @@ function tombolaEditor(d, b){
       add(tr, el("td", "breit", String(z.nr)), nm, el("td", "breit", txt(z.preis)), el("td", null, txt(z.von) || "–"), amp, el("td", "pf", "›"));
       matrixKlick(tr, function(){ dialog(z); }); add(tb, tr); });
     add(t, tb); if(n) add(liste, t); else add(liste, el("p", "lead", "Noch keine Einträge."));
-    var frei = zeilen.filter(function(z){ return !belegt(z); }).length;
-    add(liste, el("p", "grau", frei ? frei + " freie Zeilen in der Liste. Mehr Zeilen: in Excel über der Zusammenfassung Zeilen einfügen und Nr fortführen." : "Keine freie Zeile mehr – in Excel über der Zusammenfassung Zeilen einfügen und Nr fortführen.")); }
-  function tombolaWerte(z){ return TB_SP.map(function(k){ var v = z[k]; return v == null ? "" : v; }); }
-  function speichern(z, werte){
+    var wo = NEU ? "innerhalb der Liste Zeilen einfügen und Nr fortführen." : "über der Zusammenfassung Zeilen einfügen und Nr fortführen.", frei = zeilen.filter(function(z){ return !belegt(z); }).length;
+    add(liste, el("p", "grau", frei ? frei + " freie Zeilen in der Liste. Mehr Zeilen: in Excel " + wo : "Keine freie Zeile mehr – in Excel " + wo)); }
+  function tombolaWerte(z){ var o = {}; SP.forEach(function(k){ var v = z[k]; o[k] = v == null ? "" : v; }); return o; }
+  function speichern(z, neuW){ var werte = SP.map(function(k){ return neuW[k]; });
     /* vorher frisch lesen: steht in der Zeile noch dieselbe Nr und derselbe Inhalt wie beim Laden? Sonst nicht speichern, sondern den neuen Stand zeigen. */
     return VAQ().blatt(d.id).then(function(b2){ if(zelle(b2.werte, z.zeile, 0) !== z.nr) throw new Error("Die Liste wurde inzwischen in Excel geändert. Bitte die Seite neu laden.");
-      var anders = TB_SP.filter(function(k, i){ return txt(zelle(b2.werte, z.zeile, i + 1)) !== txt(z[k]); });
+      var anders = SP.filter(function(k, i){ return txt(zelle(b2.werte, z.zeile, i + 1)) !== txt(z[k]); });
       if(anders.length){
-        tombolaZeilen(b2.werte).forEach(function(n){ zeilen.forEach(function(x){ if(x.zeile === n.zeile && x.nr === n.nr) TB_SP.forEach(function(k){ x[k] = n[k]; }); }); });
+        tombolaZeilen(b2.werte).forEach(function(n){ zeilen.forEach(function(x){ if(x.zeile === n.zeile && x.nr === n.nr) SP.forEach(function(k){ x[k] = n[k]; }); }); });
         zeigen(); var ko = new Error("Nicht gespeichert: Der Eintrag wurde inzwischen geändert. Hier ist der neue Stand."); ko.konflikt = anders; throw ko; }
       return VAQ().schreiben(d.id, b2.name, "B" + z.zeile + ":K" + z.zeile, [werte]); })
       /* Excel kann Eingaben umwandeln (z. B. Text in Zahl): den zurückgemeldeten Stand merken */
-      .then(function(a){ var neu = a && a.values && a.values[0] && a.values[0].length === TB_SP.length ? a.values[0] : werte; TB_SP.forEach(function(k, i){ z[k] = neu[i]; }); zeigen(); zeigeToast((txt(z.firma) || "Zeile " + z.nr) + " gespeichert ✓"); })
+      .then(function(a){ var neu = a && a.values && a.values[0] && a.values[0].length === SP.length ? a.values[0] : werte; SP.forEach(function(k, i){ z[k] = neu[i]; }); zeigen(); zeigeToast((txt(z.firma) || "Zeile " + z.nr) + " gespeichert ✓"); })
       .catch(function(e){ zeigeToast(e && e.status ? vaFehler(e) : (e.message || "Speichern hat nicht geklappt.")); throw e; });
   }
   function dialog(z, hinweis){
@@ -2134,13 +2143,13 @@ function tombolaEditor(d, b){
     function eingabe(v, typ, ph){ var i = el("input"); i.type = typ || "text"; i.value = v == null ? "" : v; if(ph) i.placeholder = ph; return i; }
     function auswahl(v, werte){ var s2 = el("select"); werte.forEach(function(w){ var o = el("option", null, w || "–"); o.value = w; add(s2, o); }); s2.value = werte.indexOf(txt(v)) > -1 ? txt(v) : werte[0]; return s2; }
     var e = {firma: eingabe(txt(z.firma)), preis: eingabe(txt(z.preis)), von: eingabe(txt(z.von), "text", "Name"), abgeholt: auswahl(z.abgeholt, ["", "Ja", "Nein"]),
-      zugesagt: auswahl(z.zugesagt, ["offen", "Ja", "Nein"]), ansprech: eingabe(txt(z.ansprech), "text", "Name"), tel: eingabe(txt(z.tel), "tel"),
+      stand: auswahl(TB_STAND[stufe(z)], TB_STAND), zugesagt: auswahl(z.zugesagt, ["offen", "Ja", "Nein"]), ansprech: eingabe(txt(z.ansprech), "text", "Name"), tel: eingabe(txt(z.tel), "tel"),
       am: eingabe(typeof z.am === "number" ? (function(dd){ return dd.getUTCFullYear() + "-" + pad(dd.getUTCMonth() + 1) + "-" + pad(dd.getUTCDate()); })(serieZuDatum(z.am)) : "", "date"),
       wert: eingabe(z.wert === "" || z.wert == null ? "" : zahlText(z.wert), "text", "0"), bem: eingabe(txt(z.bem))};
     e.wert.inputMode = "decimal"; e.abgeholt.options[0].textContent = "offen";
     var ok = el("button", "btn primary", "Speichern"); ok.type = "submit";
     add(f, el("h2", null, belegt(z) ? "Tombola-Eintrag ändern" : "Neuer Tombola-Eintrag"), hinweis ? el("p", "hinweis", hinweis) : null,
-      add(el("div", "formular"), feld("Firma / Spender", e.firma, "w2"), feld("Preis", e.preis, "w2"), feld("Kümmert sich (angefragt von)", e.von), feld("Besorgt (abgeholt)", e.abgeholt),
+      add(el("div", "formular"), feld("Firma / Spender", e.firma, "w2"), feld("Preis", e.preis, "w2"), feld("Kümmert sich (angefragt von)", e.von), NEU ? feld("Stand", e.stand) : feld("Besorgt (abgeholt)", e.abgeholt),
         feld("Zugesagt", e.zugesagt), feld("Angefragt am", e.am), feld("Ansprechpartner", e.ansprech), feld("Telefon", e.tel), feld("Wert (€)", e.wert), feld("Bemerkung", e.bem, "w2")),
       add(el("div", "reihe"), ok, btn("", "Abbrechen", function(){ dl.close(); dl.remove(); })));
     add(dl, f); document.body.appendChild(dl); dl.showModal(); e.firma.focus();
@@ -2149,9 +2158,10 @@ function tombolaEditor(d, b){
       if(e.wert.value.trim() && wert == null){ zeigeToast("Wert bitte als Zahl eingeben."); return; }
       if(!e.firma.value.trim() && !e.preis.value.trim()){ zeigeToast("Bitte Firma oder Preis eintragen."); return; }
       ok.disabled = true;
-      speichern(z, [e.preis.value.trim(), e.firma.value.trim(), e.ansprech.value.trim(), e.tel.value.trim(), d0 ? datumZuSerie(d0) : "", e.von.value.trim(), e.zugesagt.value, e.abgeholt.value, wert == null ? "" : wert, e.bem.value.trim()])
+      speichern(z, {preis: e.preis.value.trim(), firma: e.firma.value.trim(), ansprech: e.ansprech.value.trim(), tel: e.tel.value.trim(), am: d0 ? datumZuSerie(d0) : "", von: e.von.value.trim(),
+        stand: e.stand.value, zugesagt: NEU && e.stand.value === TB_STAND[2] ? "Ja" : e.zugesagt.value, abgeholt: e.abgeholt.value, wert: wert == null ? "" : wert, bem: e.bem.value.trim()})
         .then(function(){ dl.close(); dl.remove(); }).catch(function(er){ ok.disabled = false;
-          if(er && er.konflikt){ dl.close(); dl.remove(); dialog(z, "Nicht gespeichert: Dieser Eintrag wurde inzwischen von jemand anderem geändert (" + er.konflikt.map(function(k){ return TB_NAME[TB_SP.indexOf(k)]; }).join(", ") + "). Unten steht der neue Stand. Bitte deine Änderung noch einmal eintragen und speichern."); } });
+          if(er && er.konflikt){ dl.close(); dl.remove(); dialog(z, "Nicht gespeichert: Dieser Eintrag wurde inzwischen von jemand anderem geändert (" + er.konflikt.map(function(k){ return TB_NAME[k]; }).join(", ") + "). Unten steht der neue Stand. Bitte deine Änderung noch einmal eintragen und speichern."); } });
     });
   }
   zeigen(); return box;
